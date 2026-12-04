@@ -424,3 +424,60 @@ test("Michael's ## and ### section headings become headings, not literal hashes"
   /* A hash that is not a heading — no space after it — stays text. */
   assert.ok(!renderMarkdown("#hashtag").includes("<h3>"));
 });
+
+/* Thinking loader: the label is only ever set as text, and labels roll. */
+function fakeNode(tag) {
+  const node = {
+    tag, children: [], attrs: {}, style: {}, className: "", title: "",
+    textContent: "", listeners: {}, scrollWidth: 100, removed: false,
+    setAttribute(k, v) { this.attrs[k] = String(v); },
+    removeAttribute(k) { delete this.attrs[k]; },
+    appendChild(c) { this.children.push(c); return c; },
+    addEventListener(t, f) { this.listeners[t] = f; },
+    remove() { this.removed = true; },
+  };
+  return node;
+}
+
+test("thinking loader renders a model-supplied label as text, never markup", () => {
+  const saved = { c: document.createElement, n: document.createElementNS };
+  document.createElement = fakeNode;
+  document.createElementNS = (_ns, tag) => fakeNode(tag);
+  try {
+    const { createThinkingLoader } = require("./michael.js");
+    const hostile = "<img src=x onerror=alert(1)>";
+    const l = createThinkingLoader(hostile);
+    const box = l.el.children[1];
+    assert.equal(box.children.length, 1);
+    assert.equal(box.children[0].textContent, "<img src=x onerror=alert(1)>");
+    assert.equal(box.children[0].innerHTML, undefined);
+    assert.equal(l.el.attrs.role, "status");
+    assert.equal(l.el.children[0].children[0].children.length, 8, "eight rays");
+  } finally {
+    document.createElement = saved.c;
+    document.createElementNS = saved.n;
+  }
+});
+
+test("thinking loader rolls the old label out and ignores a repeated label", () => {
+  const saved = { c: document.createElement, n: document.createElementNS };
+  document.createElement = fakeNode;
+  document.createElementNS = (_ns, tag) => fakeNode(tag);
+  try {
+    const { createThinkingLoader, thinkingLabel } = require("./michael.js");
+    const l = createThinkingLoader("Thinking");
+    const box = l.el.children[1];
+    l.setLabel("Thinking");
+    assert.equal(box.children.length, 1, "same label does not restart the animation");
+    l.setLabel("searched the corpus");
+    assert.equal(box.children.length, 2);
+    assert.match(box.children[0].className, /--out/);
+    assert.match(box.children[1].className, /--in/);
+    assert.equal(l.label(), "Searched the corpus");
+    assert.equal(thinkingLabel(""), "Thinking");
+    assert.equal(thinkingLabel(null), "Thinking");
+  } finally {
+    document.createElement = saved.c;
+    document.createElementNS = saved.n;
+  }
+});

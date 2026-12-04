@@ -293,6 +293,101 @@ const NOT_COVERED = new RegExp(
   "m",
 );
 
+/* Thinking loader. A small "Michael is working" pill: a spinner of eight rays
+ * and a label with a light sweeping over it. When the label changes, the old
+ * one rolls up and blurs out, the new one rolls in, and the pill glides to its
+ * new width.
+ *
+ * Ported to plain DOM from affectUI's Thinking Loader (MIT,
+ * https://www.affectui.com/components/thinking-loader), which is React. The
+ * markup, keyframes and timings follow the original; the React-only parts
+ * (phase timer, "Thought for Ns" done state, hoisted <style>) are dropped.
+ * Labels here come from real events on the wire, never a canned script, so the
+ * pill cannot claim a step (such as searching the web) that did not happen.
+ * Labels are only ever set with textContent: nothing from the model reaches
+ * innerHTML. The CSS lives in michael.html (.ui-tl). */
+const RAY_COUNT = 8;
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+function thinkingLabel(text) {
+  const t = String(text == null ? "" : text).trim();
+  return t ? t.charAt(0).toUpperCase() + t.slice(1) : "Thinking";
+}
+
+function createThinkingLoader(initial) {
+  const root = document.createElement("span");
+  root.className = "ui-tl";
+  root.setAttribute("role", "status");
+  root.setAttribute("aria-live", "polite");
+
+  const icon = document.createElement("span");
+  icon.className = "ui-tl__icon";
+  icon.setAttribute("aria-hidden", "true");
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("class", "ui-tl__spinner");
+  svg.setAttribute("viewBox", "0 0 16 16");
+  for (let i = 0; i < RAY_COUNT; i++) {
+    const ray = document.createElementNS(SVG_NS, "line");
+    ray.setAttribute("x1", "8");
+    ray.setAttribute("y1", "1.75");
+    ray.setAttribute("x2", "8");
+    ray.setAttribute("y2", "4.75");
+    ray.setAttribute("transform", `rotate(${i * 45} 8 8)`);
+    ray.style.animationDelay = `${(i - RAY_COUNT) * 100}ms`;
+    svg.appendChild(ray);
+  }
+  icon.appendChild(svg);
+
+  const box = document.createElement("span");
+  box.className = "ui-tl__text";
+  root.appendChild(icon);
+  root.appendChild(box);
+
+  let current = null;
+  let text = null;
+
+  function setLabel(next) {
+    const label = thinkingLabel(next);
+    if (label === text) return;
+    const first = text === null;
+    text = label;
+    const incoming = document.createElement("span");
+    incoming.className = "ui-tl__label ui-tl__shine" + (first ? "" : " ui-tl__label--in");
+    incoming.setAttribute("data-text", label);
+    incoming.title = label;
+    incoming.setAttribute("dir", "auto");
+    incoming.textContent = label;
+    if (current) {
+      const outgoing = current;
+      outgoing.className = "ui-tl__label ui-tl__label--out";
+      outgoing.setAttribute("aria-hidden", "true");
+      outgoing.removeAttribute("data-text");
+      outgoing.addEventListener("animationend", () => outgoing.remove());
+      // Safety net where animations are off or never fire (reduced motion, tests).
+      setTimeout(() => outgoing.remove(), 600);
+    }
+    box.appendChild(incoming);
+    current = incoming;
+    fit();
+  }
+
+  // The text box takes the width of the current label, so the pill glides.
+  // Nothing can be measured until the pill is in the page, so mount() fits it.
+  function fit() {
+    if (!current || !root.isConnected) return;
+    const w = current.scrollWidth;
+    if (w > 0) box.style.width = `${w + 1}px`;
+  }
+
+  function mount(parent) {
+    parent.appendChild(root);
+    fit();
+  }
+
+  setLabel(initial);
+  return { el: root, setLabel, mount, label: () => text };
+}
+
 /* Plain language for the manager, never the internal tool name. A default
  * that renders whatever is unrecognised is how "tool_describe" reached the
  * reader in the first place - so anything not in this map is DROPPED, not
@@ -626,13 +721,16 @@ async function submit() {
          <time datetime="${at.toISOString()}" title="${esc(at.toLocaleString("en-AU"))}"
            >${esc(clockTime(at))}</time>
          <button type="button" class="copy" hidden>Copy</button></div>
-       <div class="body"><span class="working"></span></div>
+       <div class="body"></div>
        <div class="meta hidden"></div>
        <div class="tools hidden"></div></div>`;
   $("thread").appendChild(turn);
   scrollDown();
 
   const bodyEl = turn.querySelector(".body");
+  // Shown until the first answer text replaces it; removed with the body's innerHTML.
+  const loader = createThinkingLoader("Thinking");
+  loader.mount(bodyEl);
   const toolsEl = turn.querySelector(".tools");
   const metaEl = turn.querySelector(".meta");
   const copyEl = turn.querySelector(".copy");
@@ -651,8 +749,10 @@ async function submit() {
         toolsEl.classList.remove("hidden");
         toolsEl.textContent = "consulted: " + tools.join(" · ");
         record.tools = tools.join(" · ");
+        // Only while nothing has been written yet; a streamed answer replaced the loader.
+        if (loader.el.isConnected) loader.setLabel(label);
       },
-      (phase) => { $("status").textContent = phase + "…"; },
+      (phase) => { loader.setLabel(phase); $("status").textContent = phase + "…"; },
       (usage) => {
         const label = usageLabel(usage);
         if (!label) return;
@@ -734,5 +834,5 @@ if (sendKeyEl) {
 if (typeof module !== "undefined") {
   module.exports = { renderAnswer, headingMatch, NOT_COVERED, toolLabel, inline, esc,
     connect, CITATION, usageLabel, transcriptMarkdown, clockTime, state, PREFS,
-    renderMarkdown };
+    renderMarkdown, createThinkingLoader, thinkingLabel };
 }
