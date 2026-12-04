@@ -108,3 +108,23 @@ Ali. Independent builders may run in parallel only when they own disjoint
 files. The older `.orca/` loop (ORCHESTRATOR/WORKER/AUDITOR) is Ali's
 standalone framework; its rules above carry over, and `.orca/TEAM.md`
 stays authoritative for that loop.
+
+## Watching the team work (agent teams)
+
+`/feature` runs the roles as ordinary subagents inside one session. To see
+them working side by side, use Claude Code's experimental **agent teams**
+(`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` is set in `.claude/settings.json`).
+It needs a local interactive session, not the web or cloud:
+
+```bash
+brew install tmux                 # or: apt install tmux
+tmux new -s michael
+claude --teammate-mode tmux       # or set "teammateMode": "auto" in ~/.claude/settings.json
+```
+
+Then run `/team <request>`. The lead (this session) plans and signs off, and
+each teammate, using the matching `.claude/agents/` definition, gets its own
+tmux pane. Without tmux or iTerm2, teammates run in-process: Up/Down selects
+one in the agent panel, Enter opens it, Esc returns, `x` stops it, Ctrl+T
+shows the task list. Teammates cost tokens individually, so spawn only the
+roles a task needs. Safety hooks and the rules above apply to teammates too.
