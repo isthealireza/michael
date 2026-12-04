@@ -362,12 +362,55 @@ main{
   margin-top:var(--s-3); font-family:var(--font-mono); font-size:.69rem;
   letter-spacing:var(--track-mono); color:var(--pv-fg-5);
 }
-.working{
-  display:inline-block; width:.8rem; height:.8rem; vertical-align:-1px;
-  border:2px solid var(--pv-green-tint); border-top-color:var(--pv-green);
-  border-radius:50%; animation:spin .7s linear infinite;
+/* Thinking loader (see createThinkingLoader in michael.js). Adapted from
+   affectUI Thinking Loader, MIT: https://www.affectui.com/components/thinking-loader */
+.ui-tl{
+  --ui-tl-ink:var(--pv-fg-1); --ui-tl-text:var(--pv-fg-4); --ui-tl-ray:var(--pv-green);
+  --ui-tl-bg:var(--pv-paper); --ui-tl-line:var(--pv-rule);
+  --ui-tl-shine:rgba(255,255,255,.82); --ui-tl-ease:var(--settle);
+  --ui-tl-h:30px; --ui-tl-font:.85rem; --ui-tl-icon:15px;
+  display:inline-flex; align-items:center; gap:8px; box-sizing:border-box;
+  height:var(--ui-tl-h); padding:0 14px 0 11px; border-radius:999px;
+  background:var(--ui-tl-bg);
+  box-shadow:inset 0 0 0 1px var(--ui-tl-line), 0 1px 2px rgba(0,0,0,.04);
+  color:var(--ui-tl-text); font-size:var(--ui-tl-font); font-weight:450;
+  line-height:1; max-width:100%; vertical-align:middle;
 }
-@keyframes spin{to{transform:rotate(360deg)}}
+.ui-tl__icon{position:relative; flex:none; width:var(--ui-tl-icon); height:var(--ui-tl-icon)}
+.ui-tl__icon svg{position:absolute; inset:0; width:100%; height:100%; overflow:visible}
+.ui-tl__spinner line{
+  stroke:var(--ui-tl-ray); stroke-width:1.6; stroke-linecap:round; opacity:.18;
+  animation:ui-tl-ray 800ms linear infinite;
+}
+.ui-tl__text{
+  position:relative; display:block; min-width:0; height:1.3em; overflow:hidden;
+  transition:width 460ms var(--ui-tl-ease);
+}
+.ui-tl__label{
+  position:absolute; top:0; left:0; line-height:1.3em; white-space:nowrap;
+  max-width:100%; overflow:hidden; text-overflow:ellipsis;
+}
+.ui-tl__label--in{animation:ui-tl-in 460ms var(--ui-tl-ease) both}
+.ui-tl__label--out{animation:ui-tl-out 320ms var(--ui-tl-ease) both}
+.ui-tl__shine::after{
+  content:attr(data-text); content:attr(data-text) / "";
+  position:absolute; inset:0; white-space:nowrap; color:transparent;
+  background:linear-gradient(90deg,transparent 38%,var(--ui-tl-shine) 50%,transparent 62%) 100% 0 / 300% 100% no-repeat;
+  -webkit-background-clip:text; background-clip:text;
+  animation:ui-tl-sweep 1.8s linear infinite; pointer-events:none;
+}
+@keyframes ui-tl-ray{0%{opacity:1}100%{opacity:.18}}
+@keyframes ui-tl-in{from{opacity:0; transform:translateY(70%); filter:blur(3px)} to{opacity:1; transform:none; filter:none}}
+@keyframes ui-tl-out{from{opacity:1; transform:none; filter:none} to{opacity:0; transform:translateY(-70%); filter:blur(3px)}}
+@keyframes ui-tl-sweep{from{background-position:100% 0} to{background-position:0% 0}}
+@media (prefers-reduced-motion:reduce){
+  .ui-tl *,.ui-tl *::after{
+    animation-duration:1ms !important; animation-delay:0ms !important;
+    animation-iteration-count:1 !important; transition-duration:1ms !important;
+  }
+  .ui-tl__spinner line{opacity:.6}
+  .ui-tl__shine::after{display:none}
+}
 
 /* ─── Composer ─────────────────────────────────────────────────────────── */
 /* The larger surface, so it reads as the thicker material: stronger blur and
