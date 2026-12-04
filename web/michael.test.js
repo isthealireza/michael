@@ -23,8 +23,9 @@ function makeElement() {
     innerHTML: "",
     className: "",
     disabled: false,
-    classList: { add() {}, remove() {}, contains() { return false; } },
+    classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
     addEventListener() {},
+    setAttribute() {},
     focus() {},
     remove() {},
     appendChild() {},
@@ -480,4 +481,31 @@ test("thinking loader rolls the old label out and ignores a repeated label", () 
     document.createElement = saved.c;
     document.createElementNS = saved.n;
   }
+});
+
+/* New chat: a fresh session, an empty transcript, and never mid-turn. */
+test("resetConversation drops the session and the transcript", () => {
+  const { state, resetConversation } = require("./michael.js");
+  state.live = "live-1";
+  state.stored = "stored-1";
+  state.turns.push({ question: "q", answer: "a", tools: "", at: new Date() });
+  resetConversation();
+  assert.equal(state.live, null);
+  assert.equal(state.stored, null);
+  assert.equal(state.turns.length, 0);
+});
+
+test("newChat does nothing while a turn is in flight, and asks before dropping a transcript", () => {
+  const { state, newChat } = require("./michael.js");
+  state.busy = true;
+  state.live = "live-2";
+  assert.equal(newChat(), false);
+  assert.equal(state.live, "live-2", "busy: session kept");
+  state.busy = false;
+  state.turns.push({ question: "q", answer: "a", tools: "", at: new Date() });
+  assert.equal(newChat(), false, "first click only arms the confirmation");
+  assert.equal(state.live, "live-2");
+  assert.equal(newChat(), true, "second click resets");
+  assert.equal(state.live, null);
+  assert.equal(state.turns.length, 0);
 });

@@ -591,6 +591,50 @@ function renderAnswer(raw, partial) {
   return html;
 }
 
+/* New chat. Drops this page's conversation and the session it was held in, so
+ * the next question opens a fresh session. The transcript exists only on this
+ * page (see state.turns), so with turns present it asks first, by changing the
+ * button to "Confirm?" for a few seconds, not with a blocking dialog. Never
+ * during a turn: Stop first. Returns true when it reset. */
+let emptyHtml = null;
+let newChatArmed = null;
+
+function resetConversation() {
+  state.live = null;
+  state.stored = null;
+  state.turns.length = 0;
+  const thread = $("thread");
+  if (emptyHtml !== null) thread.innerHTML = emptyHtml;
+  const box = $("searchBox");
+  if (box) box.value = "";
+  const count = $("searchCount");
+  if (count) count.textContent = "";
+  $("status").textContent = "";
+  showSession();
+  setComposerBusy(false);
+}
+
+function newChat() {
+  if (state.busy) return false;
+  const btn = $("newChatBtn");
+  if (state.turns.length && !newChatArmed) {
+    if (btn) btn.textContent = "Confirm?";
+    newChatArmed = setTimeout(disarmNewChat, 4000);
+    return false;
+  }
+  disarmNewChat();
+  resetConversation();
+  $("q").focus();
+  return true;
+}
+
+function disarmNewChat() {
+  if (newChatArmed) clearTimeout(newChatArmed);
+  newChatArmed = null;
+  const btn = $("newChatBtn");
+  if (btn) btn.textContent = "New chat";
+}
+
 function showSession() {
   $("sess").textContent = state.stored ? `session ${state.stored}` : "";
 }
@@ -789,6 +833,8 @@ function setComposerBusy(busy) {
   btn.setAttribute("aria-label", busy ? "Stop this answer" : "Send question");
   const dl = $("downloadBtn");
   if (dl) dl.disabled = state.turns.length === 0;
+  const nc = $("newChatBtn");
+  if (nc) nc.disabled = busy;
 }
 
 $("askBtn").onclick = () => {
@@ -812,6 +858,8 @@ loadPrefs();
 $("searchBox")?.addEventListener("input", (e) => filterThread(e.target.value));
 $("downloadBtn")?.addEventListener("click", downloadTranscript);
 if ($("downloadBtn")) $("downloadBtn").disabled = true;
+emptyHtml = $("thread")?.innerHTML ?? null;
+$("newChatBtn")?.addEventListener("click", newChat);
 
 const sendKeyEl = $("sendKey");
 if (sendKeyEl) {
@@ -834,5 +882,6 @@ if (sendKeyEl) {
 if (typeof module !== "undefined") {
   module.exports = { renderAnswer, headingMatch, NOT_COVERED, toolLabel, inline, esc,
     connect, CITATION, usageLabel, transcriptMarkdown, clockTime, state, PREFS,
-    renderMarkdown, createThinkingLoader, thinkingLabel };
+    renderMarkdown, createThinkingLoader, thinkingLabel,
+    resetConversation, newChat };
 }

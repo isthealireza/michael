@@ -117,8 +117,12 @@ header{
   letter-spacing:var(--track-mono); color:var(--pv-fg-5); white-space:nowrap;
 }
 .tools-bar{
-  margin-left:auto; display:flex; align-items:center; gap:var(--s-2); flex-wrap:wrap;
+  margin-left:auto; display:flex; align-items:center; gap:var(--s-2); flex-wrap:nowrap;
+  flex:none;
 }
+/* The title block gives way first, so the tools never wrap onto a second line. */
+.bar > div:not(.tools-bar):not(.sess){min-width:0}
+.sub{white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .tools-bar input[type=search],.tools-bar select{
   font:inherit; font-size:.79rem; color:var(--pv-fg-1); background:var(--pv-paper);
   border:1px solid var(--pv-rule); border-radius:var(--radius-2);
@@ -132,23 +136,28 @@ header{
   font-family:var(--font-mono); font-size:.63rem; letter-spacing:var(--track-mono);
   color:var(--pv-fg-4); min-width:5.5rem;
 }
-#downloadBtn{
-  font:inherit; font-size:.72rem; font-weight:700; letter-spacing:.06em;
+#downloadBtn,#newChatBtn{
+  white-space:nowrap; font:inherit; font-size:.72rem; font-weight:700; letter-spacing:.06em;
   text-transform:uppercase; color:var(--pv-blue); background:transparent;
   border:1px solid var(--pv-rule); border-radius:var(--radius-2);
   min-height:32px; padding:0 10px; cursor:pointer;
 }
-#downloadBtn:hover:not(:disabled){color:var(--pv-blue-dk); border-color:var(--pv-blue)}
-#downloadBtn:disabled{color:var(--pv-fg-5); cursor:default}
-#downloadBtn:focus-visible{outline:2px solid var(--pv-blue); outline-offset:1px}
+#downloadBtn:hover:not(:disabled),#newChatBtn:hover:not(:disabled){
+  color:var(--pv-blue-dk); border-color:var(--pv-blue)}
+#downloadBtn:disabled,#newChatBtn:disabled{color:var(--pv-fg-5); cursor:default}
+#downloadBtn:focus-visible,#newChatBtn:focus-visible{outline:2px solid var(--pv-blue); outline-offset:1px}
 
 @media (max-width:52rem){
   .tools-bar input[type=search]{width:7rem}
   .tools-bar .count,.tools-bar select{display:none}
 }
 @media (max-width:40rem){
-  .bar{padding:var(--s-2) var(--s-4); gap:.55rem} .sub{display:none}
+  .bar{padding:var(--s-2) var(--s-4); gap:.55rem; flex-wrap:wrap} .sub{display:none}
   .sess{display:none}
+  /* Title on one row, tools on the next, so nothing is dropped down to 320px. */
+  .tools-bar{flex:1 1 100%; min-width:0; margin-left:0; flex-wrap:nowrap}
+  .tools-bar input[type=search]{flex:1 1 0; min-width:0; width:auto}
+  #downloadBtn,#newChatBtn{padding:0 8px; letter-spacing:.04em}
 }
 
 /* ─── Conversation ─────────────────────────────────────────────────────── */
@@ -188,6 +197,7 @@ main{
 }
 @keyframes rise{from{opacity:0; transform:translate3d(0,10px,0)} to{opacity:1; transform:none}}
 
+#thread{container-type:inline-size}
 .asked{
   align-self:flex-end; max-width:82%;
   background:var(--pv-green-tint); color:var(--pv-fg-1);
@@ -195,6 +205,8 @@ main{
   white-space:pre-wrap; font-size:.97rem; line-height:1.6;
   letter-spacing:var(--track-body);
 }
+/* By the conversation's own width, not the viewport's, so it also holds in a sidebar. */
+@container (max-width:26rem){ .asked{max-width:94%} }
 .asked .who{
   position:absolute; width:1px; height:1px; padding:0; margin:-1px;
   overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap;
@@ -542,6 +554,7 @@ textarea::placeholder{color:var(--pv-fg-5)}
       <option value="enter">Enter sends</option>
       <option value="ctrl">Ctrl+Enter sends</option>
     </select>
+    <button type="button" id="newChatBtn" title="Start a new conversation">New chat</button>
     <button type="button" id="downloadBtn" title="Download this conversation as Markdown">Export</button>
   </div>
   <div class="sess" id="sess"></div>
