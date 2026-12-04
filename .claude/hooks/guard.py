@@ -25,19 +25,22 @@ if tool in ("Edit", "Write", "NotebookEdit"):
     path = inp.get("file_path", "")
     name = path.rsplit("/", 1)[-1]
     if name == "MICHAEL.md":
-        block("MICHAEL.md is owner-only. Draft the change as a diff in your reply; do not apply it.")
+        block("MICHAEL.md is owner-only. Draft the change as a diff in your reply.")
     if name == ".env" or (name.startswith(".env.") and name != ".env.example"):
         block("Never write .env files. Update .env.example (placeholders only) instead.")
 
 if tool == "Bash":
     cmd = inp.get("command", "")
     if re.search(r"\brailway\s+ssh\b", cmd):
-        block("No direct `railway ssh`. Use .orca/ro.sh for read-only access; mutations are operator actions.")
-    if re.search(
-        r"\brailway\s+(up|deploy|redeploy|restart|down|variables?\s+(set|delete)|run|volume|delete)\b", cmd
-    ):
+        block("No direct `railway ssh`. Use .orca/ro.sh for read-only access.")
+    mutating = (
+        r"\brailway\s+(up|deploy|redeploy|restart|down|"
+        r"variables?\s+(set|delete)|run|volume|delete)\b"
+    )
+    if re.search(mutating, cmd):
         block("Production changes need Ali's explicit OK. Report what you would run and stop.")
-    if re.search(r"git\s+push\b[^|;&]*\b(main|master)\b", cmd) or re.search(r"git\s+push\b.*--force", cmd):
+    push_main = re.search(r"git\s+push\b[^|;&]*\b(main|master)\b", cmd)
+    if push_main or re.search(r"git\s+push\b.*--force", cmd):
         block("No pushes to main and no force-pushes. Push a feature branch and open a draft PR.")
     if re.search(r"\bcat\b[^|;&]*\.env\b(?!\.example)", cmd):
         block("Do not print .env contents.")
