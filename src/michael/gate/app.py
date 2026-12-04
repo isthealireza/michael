@@ -406,6 +406,13 @@ def build_app(*, secret: str, upstream: UpstreamConfig, web_root: Path) -> Starl
         # static client code, not user data — the real boundary is /api/ws.
         return FileResponse(web_root / "michael.js", media_type="text/javascript")
 
+    async def motion_script(request: Request) -> Response:
+        # Static client code like michael.js; no user data.
+        return FileResponse(web_root / "motion.js", media_type="text/javascript")
+
+    async def motion_styles(request: Request) -> Response:
+        return FileResponse(web_root / "motion.css", media_type="text/css")
+
     async def login(request: Request) -> Response:
         try:
             body = await request.json()
@@ -614,6 +621,8 @@ def build_app(*, secret: str, upstream: UpstreamConfig, web_root: Path) -> Starl
         Route("/", chat_page),
         Route("/login", login_page),
         Route("/michael.js", chat_script),
+        Route("/motion.js", motion_script),
+        Route("/motion.css", motion_styles),
         Route("/auth/login", login, methods=["POST"]),
         Route("/auth/logout", logout, methods=["POST"]),
         Route("/health", health),

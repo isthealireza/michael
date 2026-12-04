@@ -475,6 +475,7 @@ textarea::placeholder{color:var(--pv-fg-5)}
   .status,.hint,.sess{color:var(--pv-fg-2)}
 }
 </style>
+<link rel="stylesheet" href="motion.css">
 </head>
 <body>
 
@@ -495,7 +496,7 @@ textarea::placeholder{color:var(--pv-fg-5)}
     <input id="searchBox" type="search" placeholder="Search…" autocomplete="off" spellcheck="false">
     <span id="searchCount" class="count" aria-live="polite"></span>
     <label class="sr" for="sendKey">Send with</label>
-    <select id="sendKey" title="Which key sends a question">
+    <select id="sendKey" data-morph title="Which key sends a question">
       <option value="enter">Enter sends</option>
       <option value="ctrl">Ctrl+Enter sends</option>
     </select>
@@ -575,5 +576,6 @@ textarea::placeholder{color:var(--pv-fg-5)}
   sync();
 })();
 </script>
+<script src="motion.js" defer></script>
 </body>
 </html>
